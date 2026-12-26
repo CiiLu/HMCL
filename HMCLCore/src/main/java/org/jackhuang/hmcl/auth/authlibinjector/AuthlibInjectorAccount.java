@@ -169,13 +169,20 @@ public class AuthlibInjectorAccount extends YggdrasilAccount {
                 .toString();
     }
 
+    /// Parses the server-provided `uploadableTextures` profile property.
+    ///
+    /// Values are trimmed before matching so servers that add whitespace
+    /// around comma-separated entries are still recognized.
+    ///
+    /// @param profile the complete profile returned by the authentication server
+    /// @return an unmodifiable set of textures the server allows uploading
     public static Set<TextureType> getUploadableTextures(CompleteGameProfile profile) {
         String prop = profile.getProperties().get("uploadableTextures");
         if (prop == null)
             return emptySet();
         Set<TextureType> result = EnumSet.noneOf(TextureType.class);
         for (String val : prop.split(",")) {
-            val = val.toUpperCase(Locale.ROOT);
+            val = val.trim().toUpperCase(Locale.ROOT);
             TextureType parsed;
             try {
                 parsed = TextureType.valueOf(val);

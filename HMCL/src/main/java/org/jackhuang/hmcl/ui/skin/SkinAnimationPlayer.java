@@ -78,6 +78,9 @@ public class SkinAnimationPlayer {
 
     public void start() {
         if (!running && weightedSum > 0 && interval > 0) {
+            // Start a freshly resumed player with an animation right away
+            // instead of waiting out the previous interval.
+            lastPlayTime = -1L;
             animationTimer.start();
             running = true;
         }

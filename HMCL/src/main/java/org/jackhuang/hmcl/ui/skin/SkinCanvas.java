@@ -274,4 +274,11 @@ public class SkinCanvas extends Group {
         });
     }
 
+    /// Rotates the player model around the vertical axis by the given angle.
+    ///
+    /// @param degrees the yaw delta in degrees
+    public void rotateBy(double degrees) {
+        yRotate.setAngle(yRotate.getAngle() + degrees);
+    }
+
 }

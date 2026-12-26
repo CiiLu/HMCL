@@ -24,9 +24,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static java.util.Objects.requireNonNull;
 
@@ -36,7 +36,7 @@ public record HashedTexture(String hash, Image image) {
         this.image = requireNonNull(image);
     }
 
-    private static final Map<String, HashedTexture> textures = new HashMap<>();
+    private static final Map<String, HashedTexture> textures = new ConcurrentHashMap<>();
 
     public static boolean hasTexture(String hash) {
         return textures.containsKey(hash);
