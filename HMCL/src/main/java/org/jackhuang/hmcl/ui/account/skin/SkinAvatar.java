@@ -30,9 +30,6 @@ import org.jetbrains.annotations.NotNullByDefault;
 /// an unsaved preview while the skin management dialog is open.
 @NotNullByDefault
 public final class SkinAvatar extends StackPane {
-    /// The square size of an account avatar.
-    public static final double ACCOUNT_SIZE = 34;
-
     /// The square size of a current-skin avatar.
     public static final double CURRENT_SKIN_SIZE = 30;
 

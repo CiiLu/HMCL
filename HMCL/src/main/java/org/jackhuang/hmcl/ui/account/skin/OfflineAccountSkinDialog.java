@@ -26,7 +26,6 @@ import javafx.geometry.Pos;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
-import javafx.scene.control.OverrunStyle;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.TransferMode;
@@ -258,25 +257,11 @@ public final class OfflineAccountSkinDialog extends SkinDialogBase<OfflineAccoun
     ///
     /// @return the right-column content
     private VBox createCapeUploadContent() {
-        Label title = new Label(i18n("account.skin.cape.upload.title"));
-        title.getStyleClass().add("skin-cape-title");
-        HBox heading = new HBox(7, SVG.APPAREL.createIcon(18), title);
-        heading.getStyleClass().add("skin-cape-heading");
-        heading.setAlignment(Pos.CENTER_LEFT);
-
-        Label subtitle = new Label(i18n("account.skin.cape.upload.description"));
-        subtitle.getStyleClass().add("skin-cape-subtitle");
-        subtitle.setTextOverrun(OverrunStyle.ELLIPSIS);
-        subtitle.setMaxWidth(Double.MAX_VALUE);
-        VBox.setMargin(subtitle, new Insets(2, 0, 0, 0));
-
         configureCapeUploadCard();
-        VBox.setMargin(capeUploadCard, new Insets(8, 0, 0, 0));
 
-        VBox content = new VBox(0, heading, subtitle, capeUploadCard);
+        VBox content = new VBox(0, capeUploadCard);
         content.getStyleClass().add("skin-cape-pane");
         content.setMaxHeight(Double.MAX_VALUE);
-        content.setPadding(new Insets(6, 0, 0, 0));
         return content;
     }
 

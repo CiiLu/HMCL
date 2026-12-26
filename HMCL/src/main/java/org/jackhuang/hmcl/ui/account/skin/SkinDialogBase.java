@@ -39,7 +39,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import org.jackhuang.hmcl.auth.Account;
-import org.jackhuang.hmcl.auth.offline.OfflineAccount;
 import org.jackhuang.hmcl.game.TexturesLoader;
 import org.jackhuang.hmcl.game.skin.Skin;
 import org.jackhuang.hmcl.game.skin.SkinModel;
@@ -65,10 +64,11 @@ import static org.jackhuang.hmcl.util.logging.Logger.LOG;
 
 /// Shared implementation of the modal skin management dialogs.
 ///
-/// The dialog contains a header with the account identity, a scenic 3D preview
-/// with model and skin controls, an account-specific right column for capes,
-/// and a footer with confirm and cancel actions. Subclasses load the initial
-/// account textures and implement persistence of the selected cape.
+/// The dialog is intentionally heading-free: a scenic 3D preview with model and
+/// skin controls sits beside an account-specific cape column, with only a close
+/// button in the top-right corner and confirm/cancel actions in the footer.
+/// Subclasses load the initial account textures and implement persistence of
+/// the selected cape.
 ///
 /// @param <T> the account type managed by this dialog
 @NotNullByDefault
@@ -121,9 +121,6 @@ public abstract class SkinDialogBase<T extends Account> extends VBox {
     /// The scenic 3D preview.
     private final SkinPreviewPane previewPane;
 
-    /// The account avatar in the dialog header.
-    private final SkinAvatar accountAvatar;
-
     /// The avatar next to the current skin labels.
     private final SkinAvatar currentSkinAvatar;
 
@@ -142,7 +139,7 @@ public abstract class SkinDialogBase<T extends Account> extends VBox {
     /// The container that shows loading, failure, or account-specific cape content.
     private final SpinnerPane rightSpinner = new SpinnerPane();
 
-    /// The close button in the dialog header.
+    /// The close button floating at the top-right corner.
     private final JFXButton closeButton = new JFXButton();
 
     /// The cancel button in the dialog footer.
@@ -176,11 +173,10 @@ public abstract class SkinDialogBase<T extends Account> extends VBox {
 
         previewPane = new SkinPreviewPane(initialPreview.skin(), this::loadSkinFile);
         previewPane.setId("skinDialogPreview");
-        accountAvatar = new SkinAvatar(SkinAvatar.ACCOUNT_SIZE);
         currentSkinAvatar = new SkinAvatar(SkinAvatar.CURRENT_SKIN_SIZE);
 
         getChildren().addAll(
-                createHeader(),
+                createCloseBar(),
                 createBody(),
                 createFooter()
         );
@@ -196,23 +192,10 @@ public abstract class SkinDialogBase<T extends Account> extends VBox {
         FXUtils.onEscPressed(this, this::requestClose);
     }
 
-    /// Creates the dialog header with the account avatar, name, type and close button.
+    /// Creates the minimal top bar that only hosts the close button.
     ///
-    /// @return the configured header
-    private HBox createHeader() {
-        Label nameLabel = new Label(account.getProfileName());
-        nameLabel.getStyleClass().add("skin-dialog-account-name");
-        nameLabel.setMaxWidth(Double.MAX_VALUE);
-        nameLabel.setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
-
-        Label loginTypeLabel = new Label(getAccountTypeDescription());
-        loginTypeLabel.getStyleClass().add("skin-dialog-account-type");
-
-        VBox identity = new VBox(1, nameLabel, loginTypeLabel);
-        identity.setAlignment(Pos.CENTER_LEFT);
-        identity.setMinWidth(0);
-        HBox.setHgrow(identity, Priority.ALWAYS);
-
+    /// @return the configured close bar
+    private HBox createCloseBar() {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
@@ -224,10 +207,10 @@ public abstract class SkinDialogBase<T extends Account> extends VBox {
         closeButton.setOnAction(event -> requestClose());
         closeButton.disableProperty().bind(saving);
 
-        HBox header = new HBox(12, accountAvatar, identity, spacer, closeButton);
-        header.getStyleClass().add("skin-dialog-header");
-        header.setAlignment(Pos.CENTER_LEFT);
-        return header;
+        HBox bar = new HBox(spacer, closeButton);
+        bar.getStyleClass().add("skin-dialog-close-bar");
+        bar.setAlignment(Pos.TOP_RIGHT);
+        return bar;
     }
 
     /// Creates the two-column dialog body.
@@ -259,30 +242,18 @@ public abstract class SkinDialogBase<T extends Account> extends VBox {
         return body;
     }
 
-    /// Creates the model heading and exclusive model options.
+    /// Creates the exclusive model options.
     ///
     /// @return the model section
     private VBox createModelSection() {
-        Label heading = new Label(i18n("account.skin.model.title"));
-        heading.getStyleClass().add("skin-section-title");
-
-        StackPane help = new StackPane(SVG.HELP.createIcon(14));
-        help.getStyleClass().add("skin-model-help");
-        FXUtils.installFastTooltip(help, i18n("account.skin.model.help"));
-        HBox.setMargin(help, new Insets(0, 0, 0, 2));
-
-        HBox headingRow = new HBox(5, heading, help);
-        headingRow.setAlignment(Pos.CENTER_LEFT);
-
-        configureModelOption(classicModelButton, SkinModel.WIDE, i18n("account.skin.model.classic"), i18n("account.skin.model.classic.description"));
-        configureModelOption(slimModelButton, SkinModel.SLIM, i18n("account.skin.model.slim"), i18n("account.skin.model.slim.description"));
+        configureModelOption(classicModelButton, SkinModel.WIDE, i18n("account.skin.model.classic"));
+        configureModelOption(slimModelButton, SkinModel.SLIM, i18n("account.skin.model.slim"));
 
         HBox options = new HBox(20, classicModelButton, slimModelButton);
         options.setAlignment(Pos.CENTER_LEFT);
         options.getStyleClass().add("skin-model-options");
-        VBox.setMargin(options, new Insets(4, 0, 0, 0));
 
-        VBox section = new VBox(headingRow, options);
+        VBox section = new VBox(options);
         section.getStyleClass().add("skin-model-section");
         return section;
     }
@@ -292,15 +263,14 @@ public abstract class SkinDialogBase<T extends Account> extends VBox {
     /// @param button       the toggle button acting as a radio option
     /// @param model        the model represented by the option
     /// @param title        the localized option title
-    /// @param description  the localized secondary description
-    private void configureModelOption(ToggleButton button, SkinModel model, String title, String description) {
+    private void configureModelOption(ToggleButton button, SkinModel model, String title) {
         button.getStyleClass().add("skin-model-option");
         button.setUserData(model);
         button.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         button.setFocusTraversable(true);
         button.disableProperty().bind(skinControlsDisabled);
         button.setAccessibleRole(AccessibleRole.RADIO_BUTTON);
-        button.setAccessibleText(title + " " + description);
+        button.setAccessibleText(title + " ");
 
         Region dot = new Region();
         dot.getStyleClass().add("skin-model-radio-dot");
@@ -310,9 +280,7 @@ public abstract class SkinDialogBase<T extends Account> extends VBox {
 
         Label titleLabel = new Label(title);
         titleLabel.getStyleClass().add("skin-model-option-title");
-        Label descriptionLabel = new Label(description);
-        descriptionLabel.getStyleClass().add("skin-model-option-description");
-        VBox labels = new VBox(0, titleLabel, descriptionLabel);
+        VBox labels = new VBox(0, titleLabel);
         labels.setAlignment(Pos.CENTER_LEFT);
 
         HBox content = new HBox(9, radio, labels);
@@ -334,13 +302,10 @@ public abstract class SkinDialogBase<T extends Account> extends VBox {
         return divider;
     }
 
-    /// Creates the current-skin heading, identity and change button.
+    /// Creates the current-skin identity and change button.
     ///
     /// @return the current-skin section
     private VBox createCurrentSkinSection() {
-        Label heading = new Label(i18n("account.skin.current"));
-        heading.getStyleClass().add("skin-section-title");
-
         Label nameLabel = new Label(account.getProfileName());
         nameLabel.getStyleClass().add("skin-current-name");
         nameLabel.setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
@@ -370,7 +335,7 @@ public abstract class SkinDialogBase<T extends Account> extends VBox {
         row.getStyleClass().add("skin-current-row");
         row.setAlignment(Pos.CENTER_LEFT);
 
-        VBox section = new VBox(3, heading, row);
+        VBox section = new VBox(row);
         section.getStyleClass().add("skin-current-section");
         return section;
     }
@@ -402,16 +367,6 @@ public abstract class SkinDialogBase<T extends Account> extends VBox {
         footer.getStyleClass().add("skin-dialog-footer");
         footer.setAlignment(Pos.CENTER_RIGHT);
         return footer;
-    }
-
-    /// Returns the localized login type displayed below the account name.
-    ///
-    /// @return the account type description
-    private String getAccountTypeDescription() {
-        if (account instanceof OfflineAccount) {
-            return i18n("account.skin.login.offline");
-        }
-        return Accounts.getLocalizedLoginTypeName(Accounts.getAccountFactory(account));
     }
 
     /// Opens a file chooser for a new skin texture.
@@ -515,7 +470,6 @@ public abstract class SkinDialogBase<T extends Account> extends VBox {
         previewSkin.set(skin);
         previewPane.setSkin(skin);
         currentSkinAvatar.setSkin(skin.skin());
-        accountAvatar.setSkin(skin.skin());
         syncModelButtons();
     }
 

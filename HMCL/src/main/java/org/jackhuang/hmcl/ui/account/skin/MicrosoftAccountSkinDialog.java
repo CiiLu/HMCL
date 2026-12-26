@@ -320,20 +320,6 @@ public final class MicrosoftAccountSkinDialog extends SkinDialogBase<MicrosoftAc
     /// @param options the cape options to show
     /// @return the right-column content
     private VBox createCapeListContent(List<CapeOption> options) {
-        Label title = new Label(i18n("account.skin.cape.title"));
-        title.getStyleClass().add("skin-cape-title");
-
-        HBox heading = new HBox(7, SVG.APPAREL.createIcon(18), title);
-        heading.getStyleClass().add("skin-cape-heading");
-        heading.setAlignment(Pos.CENTER_LEFT);
-
-        Label subtitle = new Label(i18n("account.skin.cape.select.description"));
-        subtitle.getStyleClass().add("skin-cape-subtitle");
-        subtitle.setWrapText(false);
-        subtitle.setTextOverrun(OverrunStyle.ELLIPSIS);
-        subtitle.setMaxWidth(Double.MAX_VALUE);
-        VBox.setMargin(subtitle, new Insets(2, 0, 0, 0));
-
         VBox list = new VBox(6);
         list.getStyleClass().add("cape-list");
         list.setFillWidth(true);
@@ -364,12 +350,10 @@ public final class MicrosoftAccountSkinDialog extends SkinDialogBase<MicrosoftAc
         scroll.setPrefViewportHeight(300);
         FXUtils.smoothScrolling(scroll);
         VBox.setVgrow(scroll, Priority.ALWAYS);
-        VBox.setMargin(scroll, new Insets(8, 0, 0, 0));
 
-        VBox content = new VBox(0, heading, subtitle, scroll);
+        VBox content = new VBox(0, scroll);
         content.getStyleClass().add("skin-cape-pane");
         content.setMaxHeight(Double.MAX_VALUE);
-        content.setPadding(new Insets(6, 0, 0, 0));
         return content;
     }
 

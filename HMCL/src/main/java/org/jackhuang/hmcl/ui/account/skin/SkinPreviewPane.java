@@ -49,8 +49,9 @@ import static org.jackhuang.hmcl.util.i18n.I18n.i18n;
 /// The scenic 3D skin preview used at the top of the skin management dialog.
 ///
 /// The pane shows the player model over a landscape backdrop, supports mouse
-/// dragging to rotate the model and scrolling to zoom it. A single bottom-right
-/// button toggles the built-in waving/running idle animations.
+/// dragging to rotate the model and scrolling to zoom it. Bottom-corner buttons
+/// toggle the built-in waving/running idle animations and reset the preview
+/// view and animation to their initial state.
 @NotNullByDefault
 public final class SkinPreviewPane extends StackPane {
     /// Fixed preview width in JavaFX pixels.
@@ -90,6 +91,12 @@ public final class SkinPreviewPane extends StackPane {
     /// The tooltip describing the current play/pause state.
     private final Tooltip animationTooltip = new Tooltip();
 
+    /// The bottom-left button that resets the preview view and animation.
+    private final JFXButton resetButton = new JFXButton();
+
+    /// The tooltip describing the preview reset action.
+    private final Tooltip resetTooltip = new Tooltip();
+
     /// Creates the preview pane.
     ///
     /// @param initialSkin    the fallback skin shown before account data loads
@@ -112,6 +119,7 @@ public final class SkinPreviewPane extends StackPane {
 
         canvas = new SkinCanvas(initialSkin, PREVIEW_WIDTH, PREVIEW_HEIGHT, true);
         canvas.updateSkin(initialSkin, false, null);
+        canvas.resetView();
         canvas.getScale().setX(INITIAL_CANVAS_SCALE);
         canvas.getScale().setY(INITIAL_CANVAS_SCALE);
         canvas.rotateBy(INITIAL_YAW_OFFSET);
@@ -128,6 +136,7 @@ public final class SkinPreviewPane extends StackPane {
         animationPlayer.stop();
         resetAnimationPose();
         configureAnimationButton();
+        configureResetButton();
         sceneProperty().addListener((observable, oldScene, newScene) -> {
             if (newScene == null) {
                 animationPlayer.stop();
@@ -147,7 +156,7 @@ public final class SkinPreviewPane extends StackPane {
         spinnerLayer.getStyleClass().add("skin-preview-spinner-layer");
         spinnerLayer.setMouseTransparent(true);
         getChildren().add(spinnerLayer);
-        getChildren().add(animationButton);
+        getChildren().addAll(animationButton, resetButton);
 
         installDragAndDrop();
     }
@@ -161,6 +170,43 @@ public final class SkinPreviewPane extends StackPane {
         StackPane.setMargin(animationButton, new Insets(0, 9, 9, 0));
         Tooltip.install(animationButton, animationTooltip);
         animationButton.setOnAction(event -> toggleAnimation());
+        updateAnimationButton();
+    }
+
+    /// Builds the bottom-left button that resets the preview view and animation.
+    private void configureResetButton() {
+        resetButton.setId("skinDialogResetPreview");
+        resetButton.getStyleClass().add("skin-preview-reset");
+        resetButton.setFocusTraversable(true);
+        resetButton.setGraphic(SVG.RESTORE.createIcon(15));
+        StackPane.setAlignment(resetButton, Pos.BOTTOM_LEFT);
+        StackPane.setMargin(resetButton, new Insets(0, 0, 9, 9));
+        String label = i18n("account.skin.preview.reset");
+        resetButton.setAccessibleText(label);
+        resetTooltip.setText(label);
+        Tooltip.install(resetButton, resetTooltip);
+        resetButton.setOnAction(event -> resetPreview());
+    }
+
+    /// Restores the initial preview view and animation.
+    ///
+    /// Rotation, zoom and the play/pause state return to the values used when
+    /// the dialog opens. The currently selected skin, model and cape are kept
+    /// untouched; this only resets how the already-configured preview is shown.
+    public void resetPreview() {
+        canvas.resetView();
+        canvas.getScale().setX(INITIAL_CANVAS_SCALE);
+        canvas.getScale().setY(INITIAL_CANVAS_SCALE);
+        canvas.rotateBy(INITIAL_YAW_OFFSET);
+        removeDropHighlight();
+
+        SkinAnimationPlayer animationPlayer = canvas.getAnimationPlayer();
+        animationPlayer.stop();
+        resetAnimationPose();
+        animationPlaying = true;
+        if (getScene() != null) {
+            animationPlayer.start();
+        }
         updateAnimationButton();
     }
 

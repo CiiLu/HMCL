@@ -38,7 +38,6 @@ import org.jackhuang.hmcl.game.skin.TextureType;
 import org.jackhuang.hmcl.task.Schedulers;
 import org.jackhuang.hmcl.task.Task;
 import org.jackhuang.hmcl.ui.FXUtils;
-import org.jackhuang.hmcl.ui.SVG;
 import org.jackhuang.hmcl.ui.construct.HintPane;
 import org.jackhuang.hmcl.ui.construct.MessageDialogPane;
 import org.jackhuang.hmcl.util.StringUtils;
@@ -157,22 +156,9 @@ public final class AuthlibInjectorAccountSkinDialog extends SkinDialogBase<Authl
     /// @param data the loaded profile data
     /// @return the right-column content
     private VBox createCapeContent(AuthlibData data) {
-        Label title = new Label(i18n("account.skin.cape.current.title"));
-        title.getStyleClass().add("skin-cape-title");
-        HBox heading = new HBox(7, SVG.APPAREL.createIcon(18), title);
-        heading.getStyleClass().add("skin-cape-heading");
-        heading.setAlignment(Pos.CENTER_LEFT);
-
-        Label subtitle = new Label(i18n("account.skin.cape.current.description"));
-        subtitle.getStyleClass().add("skin-cape-subtitle");
-        subtitle.setWrapText(true);
-        subtitle.setMaxWidth(Double.MAX_VALUE);
-        VBox.setMargin(subtitle, new Insets(2, 0, 0, 0));
-
-        VBox content = new VBox(0, heading, subtitle);
+        VBox content = new VBox(8);
         content.getStyleClass().add("skin-cape-pane");
         content.setMaxHeight(Double.MAX_VALUE);
-        content.setPadding(new Insets(6, 0, 0, 0));
 
         boolean canSkin = data.uploadable().contains(TextureType.SKIN);
         boolean canCape = data.uploadable().contains(TextureType.CAPE);
@@ -186,19 +172,16 @@ public final class AuthlibInjectorAccountSkinDialog extends SkinDialogBase<Authl
                 hint.setSegment(i18n("account.skin.yggdrasil.unsupported.cape", data.homePage()));
             }
             hint.setMaxWidth(Double.MAX_VALUE);
-            VBox.setMargin(hint, new Insets(8, 0, 0, 0));
             content.getChildren().add(hint);
         }
 
         HBox capeCard = createCurrentCapeCard(data.skin().cape());
-        VBox.setMargin(capeCard, new Insets(10, 0, 0, 0));
         content.getChildren().add(capeCard);
 
         Label note = new Label(i18n("account.skin.cape.current.readonly"));
         note.getStyleClass().add("skin-cape-note");
         note.setWrapText(true);
         note.setMaxWidth(Double.MAX_VALUE);
-        VBox.setMargin(note, new Insets(8, 0, 0, 1));
         content.getChildren().add(note);
         return content;
     }
