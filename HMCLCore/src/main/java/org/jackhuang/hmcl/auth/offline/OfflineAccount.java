@@ -44,6 +44,7 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 
 import static java.util.Objects.requireNonNull;
+import static org.jackhuang.hmcl.util.logging.Logger.LOG;
 
 /**
  *
@@ -96,8 +97,20 @@ public class OfflineAccount extends Account {
         invalidate();
     }
 
+    /// Returns whether the offline skin needs the bundled authlib-injector.
+    ///
+    /// Local and built-in textures, as well as a local cape on its own, must
+    /// be served through the temporary Yggdrasil server so the game can read
+    /// them. The configuration is also required here so a failed texture load
+    /// is still reported to the game as a broken character instead of silently
+    /// falling back to a vanilla account.
+    ///
+    /// @param skin the configured offline skin, possibly `null`
+    /// @return `true` when authlib-injector should be added to the launch
     protected boolean loadAuthlibInjector(OfflineSkinConfig skin) {
-        return skin != null && skin.type() != OfflineSkinConfig.Type.DEFAULT;
+        return skin != null
+                && (skin.type() != OfflineSkinConfig.Type.DEFAULT
+                || StringUtils.isNotBlank(skin.localCapePath()));
     }
 
     public AuthInfo logInWithoutSkin() throws AuthenticationException {
@@ -159,14 +172,15 @@ public class OfflineAccount extends Account {
             server = new YggdrasilServer(0);
             server.start();
 
-            try {
-                server.addCharacter(new YggdrasilServer.Character(profileID, profileName,
-                        skin != null ? skin.load().run() : null));
-            } catch (IOException e) {
-                // ignore
-            } catch (Exception e) {
-                throw new IOException(e);
+            LoadedOfflineSkin loadedSkin = null;
+            if (skin != null) {
+                try {
+                    loadedSkin = skin.load().run();
+                } catch (Exception e) {
+                    LOG.warning("Failed to load offline skin textures", e);
+                }
             }
+            server.addCharacter(new YggdrasilServer.Character(profileID, profileName, loadedSkin));
 
             return new Arguments().addJVMArguments(
                     "-javaagent:" + artifact.location().toString() + "=" + "http://localhost:" + server.getListeningPort(),

@@ -23,8 +23,6 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.Skin;
-import javafx.scene.image.Image;
-import javafx.stage.FileChooser;
 import org.jackhuang.hmcl.auth.Account;
 import org.jackhuang.hmcl.auth.AuthenticationException;
 import org.jackhuang.hmcl.auth.ClassicAccount;
@@ -34,22 +32,15 @@ import org.jackhuang.hmcl.auth.authlibinjector.AuthlibInjectorServer;
 import org.jackhuang.hmcl.auth.microsoft.MicrosoftAccount;
 import org.jackhuang.hmcl.auth.offline.OfflineAccount;
 import org.jackhuang.hmcl.setting.Accounts;
-import org.jackhuang.hmcl.task.Schedulers;
 import org.jackhuang.hmcl.task.Task;
 import org.jackhuang.hmcl.ui.Controllers;
 import org.jackhuang.hmcl.ui.DialogController;
-import org.jackhuang.hmcl.ui.account.skin.AuthlibInjectorAccountSkinPage;
-import org.jackhuang.hmcl.ui.account.skin.MicrosoftAccountSkinPage;
-import org.jackhuang.hmcl.ui.account.skin.OfflineAccountSkinPage;
-import org.jackhuang.hmcl.ui.construct.MessageDialogPane.MessageType;
+import org.jackhuang.hmcl.ui.account.skin.AuthlibInjectorAccountSkinDialog;
+import org.jackhuang.hmcl.ui.account.skin.MicrosoftAccountSkinDialog;
+import org.jackhuang.hmcl.ui.account.skin.OfflineAccountSkinDialog;
 import org.jackhuang.hmcl.util.StringUtils;
-import org.jackhuang.hmcl.util.skin.InvalidSkinException;
-import org.jackhuang.hmcl.util.skin.NormalizedSkin;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.concurrent.CancellationException;
 
 import static org.jackhuang.hmcl.util.i18n.I18n.i18n;
@@ -114,60 +105,31 @@ public class AccountListItem extends RadioButton {
         });
     }
 
-    /**
-     * @return the skin upload task, null if no file is selected
-     */
-    @Nullable
-    public Task<?> uploadSkin() {
-        if (account instanceof OfflineAccount) {
-            Controllers.navigate(new OfflineAccountSkinPage((OfflineAccount) account));
-            return null;
-        } else if (account instanceof AuthlibInjectorAccount) {
-            Controllers.navigate(new AuthlibInjectorAccountSkinPage((AuthlibInjectorAccount) account));
-            return null;
-        } else if (account instanceof MicrosoftAccount) {
-            Controllers.navigate(new MicrosoftAccountSkinPage((MicrosoftAccount) account));
-            return null;
+    /// Opens the modal skin management dialog for this account.
+    ///
+    /// Microsoft accounts get the owned-cape selector, offline accounts get
+    /// the local cape upload panel, and authlib-injector accounts get the
+    /// read-only current-cape view alongside the supported skin controls.
+    public void manageSkin() {
+        if (account instanceof OfflineAccount offlineAccount) {
+            Controllers.dialog(new OfflineAccountSkinDialog(offlineAccount));
+        } else if (account instanceof AuthlibInjectorAccount authlibInjectorAccount) {
+            Controllers.dialog(new AuthlibInjectorAccountSkinDialog(authlibInjectorAccount));
+        } else if (account instanceof MicrosoftAccount microsoftAccount) {
+            Controllers.dialog(new MicrosoftAccountSkinDialog(microsoftAccount));
         }
+    }
 
-
-        if (!account.canUploadSkin()) {
-            return null;
-        }
-
-        FileChooser chooser = new FileChooser();
-        chooser.setTitle(i18n("account.skin.upload"));
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(i18n("account.skin.file"), "*.png"));
-        Path selectedFile = Controllers.showOpenDialog(chooser);
-        if (selectedFile == null) {
-            return null;
-        }
-
-        return refreshAsync()
-                .thenRunAsync(() -> {
-                    Image skinImg;
-                    try (var input = Files.newInputStream(selectedFile)) {
-                        skinImg = new Image(input);
-                    } catch (IOException e) {
-                        throw new InvalidSkinException("Failed to read skin image", e);
-                    }
-                    if (skinImg.isError()) {
-                        throw new InvalidSkinException("Failed to read skin image", skinImg.getException());
-                    }
-                    if (skinImg.getWidth() != 64 || (skinImg.getHeight() != 32 && skinImg.getHeight() != 64)) {
-                        throw new InvalidSkinException("Invalid skin size");
-                    }
-                    NormalizedSkin skin = new NormalizedSkin(skinImg);
-                    String model = skin.isSlim() ? "slim" : "";
-                    LOG.info("Uploading skin [" + selectedFile + "], model [" + model + "]");
-                    account.uploadSkin(skin.isSlim(), Files.newInputStream(selectedFile));
-                })
-                .thenComposeAsync(refreshAsync())
-                .whenComplete(Schedulers.javafx(), e -> {
-                    if (e != null) {
-                        Controllers.dialog(Accounts.localizeErrorMessage(e), i18n("account.skin.upload.failed"), MessageType.ERROR);
-                    }
-                });
+    /// Opens the skin management dialog and returns no background upload task.
+    ///
+    /// This method is kept for callers of the previous upload entry point.
+    /// The dialog manages its own loading and saving state.
+    ///
+    /// @return always `null`
+    @Deprecated
+    public @Nullable Task<?> uploadSkin() {
+        manageSkin();
+        return null;
     }
 
     public void remove() {

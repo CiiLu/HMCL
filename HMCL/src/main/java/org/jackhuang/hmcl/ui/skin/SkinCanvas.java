@@ -274,4 +274,23 @@ public class SkinCanvas extends Group {
         });
     }
 
+    /// Rotates the player model around the vertical axis by the given angle.
+    ///
+    /// @param degrees the yaw delta in degrees
+    public void rotateBy(double degrees) {
+        yRotate.setAngle(yRotate.getAngle() + degrees);
+    }
+
+    /// Restores the default camera orientation and zoom level.
+    ///
+    /// Callers that apply their own initial yaw offset or zoom can adjust the
+    /// canvas again after calling this method.
+    public void resetView() {
+        xRotate.setAngle(0);
+        yRotate.setAngle(180);
+        zRotate.setAngle(0);
+        scale.setX(1);
+        scale.setY(1);
+    }
+
 }

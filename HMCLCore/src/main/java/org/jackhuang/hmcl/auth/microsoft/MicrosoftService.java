@@ -442,6 +442,16 @@ public class MicrosoftService {
         public List<MinecraftProfileResponseCape> getCapes() {
             return capes;
         }
+
+        /// Returns the skins returned by the Minecraft profile API.
+        ///
+        /// The returned list is owned by the response object and must not be
+        /// modified by callers.
+        ///
+        /// @return the player's skins, including the active skin
+        public List<MinecraftProfileResponseSkin> getSkins() {
+            return skins;
+        }
     }
 
     private static class MinecraftErrorResponse {
